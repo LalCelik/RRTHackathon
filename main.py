@@ -5,54 +5,81 @@ from matplotlib.collections import LineCollection
 
 def rrt_solve(D, q_init:tuple, step, k):
     G = [q_init] #the rrt
+    parents = {q_init:None}
 
-    #New random point on graph
-    x = random.uniform(0,100)
-    y = random.uniform(0,100)
-    q_rand = (x,y)
+    for i in range(k):
+        #New random point on graph
+        x = random.uniform(0,100)
+        y = random.uniform(0,100)
+        q_rand = (x,y)
 
-    #find closest vertex
-    q_near = find_nearest(q_rand,G)
-    q_new = find_new(q_near, q_rand, step)
-    G.append(q_new)
-    return G
+        #find closest vertex
+        q_near = find_nearest(q_rand,G)
+        print(q_near)
+        q_new = find_new(q_near, q_rand, step)
+        print(q_new)
+
+        parents[q_new] = q_near #tree
+        G.append(q_new)
+        print(G)
+    return G, parents
 
 def find_nearest(rand_pt, G):
     #math.dist -> euclidean dist between points
-    nearest = ()
-    for pt in G:
-        if (math.dist(nearest, pt) > math.dist(rand_pt, pt)):
-            nearest = rand_pt
+    nearest = G[0]
+    best_dist = math.dist(rand_pt, nearest)
+
+    for pt in G[1:]:
+        d = math.dist(rand_pt, pt)
+        if (d < best_dist):
+            nearest = pt
+            best_dist = d
     return nearest
 
 def find_new(q_near, q_rand, step):
-    #unitvec = qrand - qnear / || qrand - qnear ||
-    #qnew = qnear + step * unitvec
-    vec = q_rand[0] - q_near[0] / math.abs(q_rand[1] - q_near[1])
-    return q_near + step * vec
+    dx = q_rand[0] - q_near[0]
+    dy = q_rand[1] - q_near[1]
+    #sqrt dx^2 + dy^2 
+    dist = math.sqrt(dx*dx+ dy*dy)
 
-def display(pt_list, d):
-    pt_list = [(0,0), (5,10), (10,40)]
-    pt_list1 = [(0,0), (5,10), (10,40)]
+    if dist == 0:
+        return q_near
+    
+    ux = dx / dist
+    uy = dy / dist
 
+    new_x = q_near[0] + step * ux
+    new_y = q_near[1] + step * uy
+
+    return (new_x, new_y)
+            
+def display(pt_list, parents, d):
+    lines = []
 
     fig, ax = plt.subplots()
-    ax.plot(pt_list)
-    line_collection =  LineCollection([pt_list, pt_list1], colors="blue", linewidths=4)
+    # ax.plot(pt_list)
+
+    for pt in pt_list:
+        pt_near = parents.get(pt)
+        if(pt and pt_near is not None):
+            lines.append([pt, pt_near])
+
+    print(lines)
+
+    line_collection =  LineCollection(lines, colors="blue", linewidths=4)
     ax.add_collection(line_collection)
     ax.set_xlim(0, 100)
     ax.set_ylim(0, 100)
-
     plt.show()
-
 
 if  __name__ == "__main__":
     #the first implent
     d = 100 #dimensions
-    q_init = (50,500) #init config (first point)
+    q_init = (50,50) #init config (first point)
     step = 1
-    k = 5 #num verticies
+    k = 20 #num verticies
 
-    #rrt = rrt_solve(d, q_init, step, k) 
-    list = [(0,0), (10,10)]
-    display(list, 2)
+    g, parents = rrt_solve(d, q_init, step, k)
+    display(g, parents, d)
+
+    #find closest point of the circle to collision vertex
