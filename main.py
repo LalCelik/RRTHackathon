@@ -3,25 +3,23 @@ import math
 import matplotlib.pyplot as plt
 from matplotlib.collections import LineCollection
 
-def rrt_solve(D, q_init:tuple, step, k):
+def rrt_solve(d, q_init:tuple, step, k):
     G = [q_init] #the rrt
     parents = {q_init:None}
 
     for i in range(k):
         #New random point on graph
-        x = random.uniform(0,100)
-        y = random.uniform(0,100)
+
+        x = random.uniform(*d[0])
+        y = random.uniform(*d[1])
         q_rand = (x,y)
 
         #find closest vertex
         q_near = find_nearest(q_rand,G)
-        print(q_near)
         q_new = find_new(q_near, q_rand, step)
-        print(q_new)
 
         parents[q_new] = q_near #tree
         G.append(q_new)
-        print(G)
     return G, parents
 
 def find_nearest(rand_pt, G):
@@ -59,27 +57,34 @@ def display(pt_list, parents, d):
     fig, ax = plt.subplots()
     # ax.plot(pt_list)
 
+    ax.scatter(*zip(*pt_list), color='black', s=2)
+
+
     for pt in pt_list:
         pt_near = parents.get(pt)
         if(pt and pt_near is not None):
             lines.append([pt, pt_near])
 
-    print(lines)
-
-    line_collection =  LineCollection(lines, colors="blue", linewidths=4)
+    line_collection =  LineCollection(lines, colors="blue", linewidths=1)
     ax.add_collection(line_collection)
-    ax.set_xlim(0, 100)
-    ax.set_ylim(0, 100)
+
+    #zoom in
+    x, y = zip(*pt_list)
+
+    ax.set_xlim(min(x), max(x))
+    ax.set_ylim(min(y), max(y))
     plt.show()
 
 if  __name__ == "__main__":
     #the first implent
-    d = 100 #dimensions
+    d = [(0,100), (0,100)] #dimensions
     q_init = (50,50) #init config (first point)
     step = 1
-    k = 20 #num verticies
+    k = 100 #num verticies
 
     g, parents = rrt_solve(d, q_init, step, k)
     display(g, parents, d)
+
+
 
     #find closest point of the circle to collision vertex
