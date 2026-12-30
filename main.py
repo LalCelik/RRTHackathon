@@ -10,10 +10,11 @@ def rrt_solve(d, q_init:tuple, step, k, circles):
     # circles = [(20,30,5), (40,50,5), (80,80,5)]
     # circles = [(20,30), (40,50), (80,80)]
 
+    for i in range(k * 100): #cap on tries so it can't run forever
+        if len(G) >= k:
+            break
 
-    for i in range(k):
         #New random point on graph
-
         x = random.uniform(*d[0])
         y = random.uniform(*d[1])
         q_rand = (x,y)
@@ -26,85 +27,35 @@ def rrt_solve(d, q_init:tuple, step, k, circles):
         if(check_collide(q_near,q_new,circles)):
             parents[q_new] = q_near #tree
             G.append(q_new)
-        else:
-            k +=  1
     return G, parents
 
-# def check_collide2(q_near, q_new, circles):
-#      #line is drawn between q_near and q_new
-#     circle = find_nearest(q_new, circles) #find closes circle
-#     # x,y,radi = circle
-#     x,y = circle
-#     slope = (q_new[1] - q_near[1]) / (q_new[0] - q_near[0])
-#     y_int = q_near[1] - slope * q_near[0]
-
-#     h = x
-#     k = y
-#     r = 5
-
-#     dx = q_new[0] - q_near[0] #x cords
-#     dy = q_new[1] - q_near[1] #y_cords
-
-#     length_squared = dx**2 + dy**2
-
-#     if length_squared == 0:
-#         t = 0
-#     else:
-#         t = (
-#             (h - q_near[0]) * dx +
-#             (k - q_near[1]) * dy
-#         ) / length_squared
-
-#     t = max(0, min(1, t))
-
-#     closest_x = q_near[0] + t * dx
-#     closest_y = q_near[1] + t * dy
-
-#     distance_squared = (
-#         (closest_x - h)**2 +
-#         (closest_y - k)**2
-#     )
-#     if distance_squared <= r**2:
-#         return False
-#     return True
-
 def check_collide(q_near, q_new, circles):
-    #line is drawn between q_near and q_new
-    circle = find_nearest(q_new, circles) #find closes circle
-    # x,y,radi = circle
-    x,y,r = circle
-    slope = (q_new[1] - q_near[1]) / (q_new[0] - q_near[0])
-    y_int = q_near[1] - slope * q_near[0]
+    #returns True if the segment q_near -> q_new is clear of every circle
+    dx = q_new[0] - q_near[0]
+    dy = q_new[1] - q_near[1]
+    len_sq = dx*dx + dy*dy
+    if len_sq == 0:
+        return False #q_new is the same point as q_near
 
-    m = slope
-    c = y_int
-    h = x
-    k = y
+    for x, y, r in circles:
+        #closest point on the segment to the circle center (t clamped to 0..1)
+        #vector from q_near to the circle center
+        to_center_x = x - q_near[0]
+        to_center_y = y - q_near[1]
 
-    A = 1 + m**2
-    B = 2 * (m * (c - k) - h)
-    C = (h*h + (c - k)**2 - r**2)
+        #how far along the segment the center lines up (0 = q_near, 1 = q_new)
+        dot = to_center_x * dx + to_center_y * dy
+        t = dot / len_sq
+        t = max(0, min(1, t)) #stay on the segment
 
-    # Ax^2 + Bx + C = 0
-    # discriminant B^2 -4 * A * C
-    disc = (B**2) - (4 * A * C)
+        #walk t of the way from q_near to q_new
+        closest_x = q_near[0] + t * dx
+        closest_y = q_near[1] + t * dy
+        closest = (closest_x, closest_y)
+        if math.dist(closest, (x, y)) <= r:
+            return False
+    return True
 
-    circle = circle[:2]
-
-    if(math.dist(q_new, circle) < r):
-        return False
-    if (disc == 0):
-        #one intersec (tan line)
-        t_values = [-B / (2 * A)]
-        return False
-    if(disc > 0):
-        #2 intersect (secant line)
-        return False
-    if (disc < 0): #no intersection 
-        return True
-    # if one intercept -> find that point
-    # if 2 intercepts ->find those points (use this to move away from circle)
-    
 def find_nearest(rand_pt, G):
     #math.dist -> euclidean dist between points
     nearest = G[0]
@@ -150,12 +101,8 @@ def display(pt_list, parents, d, circles):
     line_collection =  LineCollection(lines, colors="blue", linewidths=1)
     ax.add_collection(line_collection)
 
-    circle = plt.Circle((20,30), 5, color='red', fill=True)
-    circle1 = plt.Circle((40,50), 5, color='red', fill=True)
-    circle2 = plt.Circle((80,80), 5, color='red', fill=True)
-
     for circle in circles: 
-        ax.add_patch(plt.Circle(circle[:2], 5, color='red', fill=True))
+        ax.add_patch(plt.Circle(circle[:2], circle[2], color='red', fill=True))
 
     ax.set_aspect('equal', adjustable='box')
 
@@ -170,12 +117,11 @@ def make_circles():
         x = random.randint(*d[0])
         y = random.randint(*d[1])
         r = random.randint(0,10)
-        circles.append((x,y,r))
+        if math.dist((x,y), q_init) > r: #don't cover the start point
+            circles.append((x,y,r))
 
     print(circles)
     return circles
-
-    
 
 if  __name__ == "__main__":
     #the first implent
